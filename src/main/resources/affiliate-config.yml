@@ -1,0 +1,23 @@
+affiliate:
+  retailers:
+    amazon:
+      name: "Amazon"
+      enabled: true
+      tag: ${AMAZON_AFFILIATE_TAG:}
+      color: "#FF9900"
+      icon: "🛒"
+      url-pattern: "https://www.amazon.com/s?k={size}+inch+wiper+blade&tag={tag}"
+    autozone:
+      name: "AutoZone"
+      enabled: false
+      tag: ${AUTOZONE_AFFILIATE_TAG:}
+      color: "#E4002B"
+      icon: "🏪"
+      url-pattern: "https://www.autozone.com/searchresult?searchText={size}+inch+wiper+blade"
+    walmart:
+      name: "Walmart"
+      enabled: false
+      tag: ${WALMART_AFFILIATE_TAG:}
+      color: "#0071CE"
+      icon: "🏬"
+      url-pattern: "https://www.walmart.com/search?q={size}+inch+wiper+blade"

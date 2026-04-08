@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: driver-specs
+  config:
+    import: optional:classpath:affiliate-config.yml
+  thymeleaf:
+    cache: ${THYMELEAF_CACHE:false}
+    prefix: classpath:/templates/
+    suffix: .html
+    mode: HTML
+    encoding: UTF-8
+
+server:
+  port: ${SERVER_PORT:8080}
+  compression:
+    enabled: true
+    min-response-size: 1024
+  error:
+    whitelabel:
+      enabled: false
+    include-message: never
+    include-stacktrace: never
+
+app:
+  analytics:
+    google-id: ${GOOGLE_ANALYTICS_ID:}
+    search-console-verification: ${GOOGLE_SEARCH_CONSOLE_VERIFICATION:}
+  ads:
+    google:
+      publisher-id: ${GOOGLE_ADSENSE_PUBLISHER_ID:}
+  rate-limit:
+    requests-per-minute: ${RATE_LIMIT_REQUESTS_PER_MINUTE:100}
