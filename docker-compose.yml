@@ -1,5 +1,6 @@
 services:
   app:
+    image: ${IMAGE_REPO:-driverspecs-app}:${IMAGE_TAG:-latest}
     build: .
     environment:
       - SPRING_PROFILES_ACTIVE=prod
