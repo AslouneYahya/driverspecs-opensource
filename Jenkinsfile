@@ -7,17 +7,18 @@ pipeline {
     SONAR_IP = '172.31.6.193'
     ECR_REGISTRY = '854689493890.dkr.ecr.us-east-1.amazonaws.com'
     IMAGE_REPO = "${ECR_REGISTRY}/driverspecs-devsecops"
+    STG_IP = '172.31.2.2'
     TMPDIR = '/var/tmp'
   }
   stages {
     stage('Build & Compile') {
       steps {
-        sh 'mvn clean compile'
+        sh 'mvn clean package -DskipTests'
       }
     }
     stage('Trivy FS Scan') {
       steps {
-        sh 'trivy fs --offline-scan --scanners vuln,secret --exit-code 0 --severity HIGH,CRITICAL --format json -o trivy-fs-report.json .'
+        sh 'trivy fs --offline-scan --skip-files pom.xml --scanners vuln,secret --exit-code 0 --severity HIGH,CRITICAL --format json -o trivy-fs-report.json .'
       }
     }
     stage('SonarQube Scan') {
@@ -57,6 +58,34 @@ pipeline {
       steps {
         sh 'docker push "$IMAGE_REPO:$BUILD_NUMBER"'
         sh 'docker push "$IMAGE_REPO:latest"'
+      }
+    }
+    stage('Deploy to Staging') {
+      steps {
+        sshagent(['stg-ssh-key']) {
+          sh '''
+            ssh -o StrictHostKeyChecking=no ubuntu@${STG_IP} "mkdir -p ~/app"
+            scp -o StrictHostKeyChecking=no docker-compose.yml nginx.conf favicon.ico ads.txt ubuntu@${STG_IP}:~/app/
+            ssh -o StrictHostKeyChecking=no ubuntu@${STG_IP} "
+              set -e
+              cd ~/app
+              if [ ! -f ssl/cert.pem ]; then
+                mkdir -p ssl certbot/conf certbot/www
+                openssl req -x509 -nodes -newkey rsa:2048 -days 365 \
+                  -keyout ssl/key.pem -out ssl/cert.pem -subj '/CN=staging.driverspecs.local'
+              fi
+              aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin ${ECR_REGISTRY}
+              IMAGE_REPO=${IMAGE_REPO} IMAGE_TAG=${BUILD_NUMBER} docker compose pull app
+              IMAGE_REPO=${IMAGE_REPO} IMAGE_TAG=${BUILD_NUMBER} docker compose up -d --no-build
+              docker image prune -f
+            "
+          '''
+        }
+      }
+    }
+    stage('Verify Staging') {
+      steps {
+        sh 'curl -fk --retry 12 --retry-delay 5 -o /dev/null https://${STG_IP}/'
       }
     }
   }

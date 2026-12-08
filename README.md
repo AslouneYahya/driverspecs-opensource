@@ -6,14 +6,14 @@ Vehicle wiper blade size lookup covering **30,000+ vehicles (1990–2026)** — 
 
 ## DevSecOps CI/CD Pipeline (`Jenkinsfile`)
 
-`mvn clean compile` runs first to populate `~/.m2/repository` and `target/classes/`, allowing Trivy FS to run with `--offline-scan` (avoiding Maven Central `429` rate limits) and SonarQube to inspect bytecode. `TMPDIR=/var/tmp` redirects Trivy's Java DB download onto the 30 GB EBS volume.
+`mvn clean package -DskipTests` runs first to resolve dependencies and produce `target/*.jar`, allowing Trivy FS to scan offline (`--offline-scan --skip-files pom.xml`, avoiding Maven Central `429` rate limits) and SonarQube to inspect compiled bytecode. `TMPDIR=/var/tmp` redirects Trivy's Java DB download onto the 30 GB EBS volume.
 
 ```mermaid
 flowchart TD
-    G["Git Push -> Jenkins (devsecops Agent)"] --> C["1. Build & Compile
-(mvn clean compile)"]
+    G["Git Push -> Jenkins (devsecops Agent)"] --> C["1. Build & Package
+(mvn clean package -DskipTests)"]
     C --> SCA["2. Trivy FS Scan
-(--offline-scan -> trivy-fs-report.json)"]
+(--offline-scan --skip-files pom.xml -> trivy-fs-report.json)"]
     SCA --> SQ["3. SonarQube Scan
 (sonar-maven-plugin + Quality Gate)"]
     SQ --> ECR_IN["4. ECR Login
@@ -26,7 +26,11 @@ flowchart TD
 (trivy-image-report.json)"]
     IMG --> PUSH["8. Push to AWS ECR
 (:BUILD_NUMBER & :latest)"]
-    PUSH --> ART["Archive Reports, SBOM, Compose & Nginx"]
+    PUSH --> STG["9. Deploy to Staging EC2 (SSH)
+(openssl self-signed cert + ECR pull + Compose --no-build)"]
+    STG --> VER["10. Verify Staging (curl)
+(HTTPS / smoke test through Nginx)"]
+    VER --> ART["Archive Reports, SBOM, Compose & Nginx"]
 ```
 
 ---
@@ -343,15 +347,57 @@ flowchart TD
 
 ![6.16 Add jenkins & ubuntu Users to docker Group](screenshots/devsecops/75-agent-docker-group.png)
 
-## 7. Pipeline Execution, SonarQube Results & Artifacts
+## 7. CI Build, SAST, SCA, SBOM & ECR Push Execution
 
-### 7.1 DriverSpecs Build #12 Success & Archived Artifacts
+### 7.1 DriverSpecs Build #12 ECR Push & Archived Artifacts
 
-![7.1 DriverSpecs Build #12 Success & Archived Artifacts](screenshots/devsecops/76-driverspecs-pipeline-result.png)
+![7.1 DriverSpecs Build #12 ECR Push & Archived Artifacts](screenshots/devsecops/76-driverspecs-pipeline-result.png)
 
 ### 7.2 DriverSpecs SonarQube Summary & Quality Gate Passed
 
 ![7.2 DriverSpecs SonarQube Summary & Quality Gate Passed](screenshots/devsecops/77-driverspecs-sonar-summary.png)
+
+## 8. Staging IAM Roles, Secrets Manager, Staging Deployment & Verification
+
+### 8.1 Create Staging EC2 IAM Role Policy (ECR ReadOnly)
+
+![8.1 Create Staging EC2 IAM Role Policy (ECR ReadOnly)](screenshots/devsecops/83-stg-iam-role-1.png)
+
+### 8.2 Review & Name Staging ECR Pull IAM Role
+
+![8.2 Review & Name Staging ECR Pull IAM Role](screenshots/devsecops/84-stg-iam-role-2.png)
+
+### 8.3 Attach ECR Pull Role to driverspecs-stg EC2
+
+![8.3 Attach ECR Pull Role to driverspecs-stg EC2](screenshots/devsecops/85-stg-driverspecs-attach-role.png)
+
+### 8.7 Select SSH Username with Private Key for Staging Deploy
+
+![8.7 Select SSH Username with Private Key for Staging Deploy](screenshots/devsecops/89-stg-jenkins-ssh-cred-1.png)
+
+### 8.8 Save stg-ssh-key Credential in Jenkins (Private Key Redacted)
+
+![8.8 Save stg-ssh-key Credential in Jenkins (Private Key Redacted)](screenshots/devsecops/90-stg-jenkins-ssh-cred-2.png)
+
+### 8.9 Install SSH Agent Plugin in Jenkins
+
+![8.9 Install SSH Agent Plugin in Jenkins](screenshots/devsecops/91-stg-jenkins-ssh-plugin.png)
+
+### 8.4 Install Docker & Compose Plugin on driverspecs-stg EC2
+
+![8.4 Install Docker & Compose Plugin on driverspecs-stg EC2](screenshots/devsecops/92-stg-driverspecs-docker.png)
+
+### 8.5 Install AWS CLI v2 on driverspecs-stg EC2
+
+![8.5 Install AWS CLI v2 on driverspecs-stg EC2](screenshots/devsecops/93-stg-driverspecs-awscli.png)
+
+### 8.6 DriverSpecs Final Pipeline (#13) — Deploy & Verify Staging Green
+
+![8.6 DriverSpecs Final Pipeline (#13) — Deploy & Verify Staging Green](screenshots/devsecops/94-stg-driverspecs-final-stages.png)
+
+### 8.7 DriverSpecs Final Build (#13) — Archived Security & Infra Artifacts
+
+![8.7 DriverSpecs Final Build (#13) — Archived Security & Infra Artifacts](screenshots/devsecops/95-stg-driverspecs-final-artifacts.png)
 
 
 ---
