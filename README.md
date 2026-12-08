@@ -31,16 +31,6 @@ flowchart TD
 
 ---
 
-## 7. Pipeline Execution, SonarQube Results & Artifacts
-
-### 7.1 DriverSpecs Build #12 Success & Archived Artifacts
-
-![7.1 DriverSpecs Build #12 Success & Archived Artifacts](screenshots/devsecops/76-driverspecs-pipeline-result.png)
-
-### 7.2 DriverSpecs SonarQube Summary & Quality Gate Passed
-
-![7.2 DriverSpecs SonarQube Summary & Quality Gate Passed](screenshots/devsecops/77-driverspecs-sonar-summary.png)
-
 ## 1. AWS Infrastructure, Security Groups & EC2 Instances
 
 ### 1.1 Jenkins Controller Security Group (Ports 22 & 8080)
@@ -352,6 +342,16 @@ flowchart TD
 ### 6.16 Add jenkins & ubuntu Users to docker Group
 
 ![6.16 Add jenkins & ubuntu Users to docker Group](screenshots/devsecops/75-agent-docker-group.png)
+
+## 7. Pipeline Execution, SonarQube Results & Artifacts
+
+### 7.1 DriverSpecs Build #12 Success & Archived Artifacts
+
+![7.1 DriverSpecs Build #12 Success & Archived Artifacts](screenshots/devsecops/76-driverspecs-pipeline-result.png)
+
+### 7.2 DriverSpecs SonarQube Summary & Quality Gate Passed
+
+![7.2 DriverSpecs SonarQube Summary & Quality Gate Passed](screenshots/devsecops/77-driverspecs-sonar-summary.png)
 
 
 ---
